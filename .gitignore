@@ -1,0 +1,21 @@
+# Credentials
+.aws/
+.env
+*.pem
+credentials
+
+# Node
+node_modules/
+
+# Build artifacts
+*.zip
+
+# Test results
+output/
+result*.json
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
