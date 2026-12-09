@@ -109,7 +109,11 @@ test_image()
 {
     local image_path="$1"
     local result_key
-    result_key="$(basename "$image_path").json"
+    local base_name
+    
+    base_name="$(basename "$image_path")"
+    base_name="${base_name%.*}"
+    result_key="${base_name}-celebrities.json"
 
     echo "Testing $image_path"
     remove_old_result "$result_key"
