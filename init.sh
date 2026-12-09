@@ -5,7 +5,7 @@
 # Datum: 2026-12-09
 # Quelle: Lehrmittel M346
 
-# Konfiguration (Namen der Komponenten können hier einfach angepasst werden)
+# Konfiguration
 PREFIX="m346-facerec-$(date +%Y)"
 
 IN_BUCKET="${PREFIX}-in-bucket"
@@ -54,8 +54,7 @@ fi
 rm -f "$ZIP_FILE"
 (cd "$LAMBDA_DIR" && zip -r "$ZIP_FILE" . >/dev/null)
 
-# Lambda-Funktion erstellen oder aktualisieren (Node.js Runtime)
-# Idempotent: Aktualisiert den Code, falls die Funktion schon existiert.
+# Lambda-Funktion erstellen oder aktualisieren
 echo "-> Erstelle oder aktualisiere Lambda-Funktion..."
 
 if aws lambda get-function --function-name "$LAMBDA_NAME" >/dev/null 2>&1; then
@@ -85,14 +84,14 @@ else
     echo "   Lambda-Funktion '$LAMBDA_NAME' erstellt."
 fi
 
-# Temporäre ZIP-Datei wieder aufräumen (kein unnötiger Ballast)
+# Temporäre ZIP-Datei wieder aufräumen
 rm -f "$ZIP_FILE"
 
 # Berechtigung und S3-Trigger einrichten
 # Erlaubt dem In-Bucket, die Lambda-Funktion bei einem Upload aufzurufen.
 echo "-> Konfiguriere Berechtigungen und S3-Trigger..."
 
-# Alte Berechtigung (falls vorhanden) entfernen, damit mehrfache Ausführung klappt
+# Alte Berechtigung entfernen, damit mehrfache Ausführung klappt
 aws lambda remove-permission \
     --function-name "$LAMBDA_NAME" \
     --statement-id "s3-trigger-permission" >/dev/null 2>&1
@@ -107,7 +106,7 @@ aws lambda add-permission \
 
 LAMBDA_ARN=$(aws lambda get-function --function-name "$LAMBDA_NAME" --query "Configuration.FunctionArn" --output text)
 
-# S3-Event-Notification auf dem In-Bucket aktivieren (für alle neuen Objekte)
+# S3-Event-Notification auf dem In-Bucket aktivieren
 aws s3api put-bucket-notification-configuration \
     --bucket "$IN_BUCKET" \
     --notification-configuration "{
@@ -119,7 +118,7 @@ aws s3api put-bucket-notification-configuration \
         ]
     }" >/dev/null
 
-# Übersicht der erstellten Komponenten ausgeben (Bewertungskriterium A4)
+# Übersicht der erstellten Komponenten ausgeben
 
 echo ""
 echo " Setup erfolgreich abgeschlossen! Verwendete Komponenten:"
