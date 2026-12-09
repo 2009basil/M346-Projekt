@@ -1,10 +1,14 @@
 #!/bin/bash
+# Author: Fabian Müller
+# Completion Date: 2026-12-09
+# Sources: Claude, AWS-Documentation
 
 # Bucket names need to be changed to fit init.sh
 IN_BUCKET="${IN_BUCKET:-face-recognition-in-bucket}"
 OUT_BUCKET="${OUT_BUCKET:-face-recognition-out-bucket}"
-IMAGE_DIR="test_images"
-RESULT_DIR="output"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+IMAGE_DIR="$SCRIPT_DIR/test_images"
+RESULT_DIR="$SCRIPT_DIR/output"
 
 
 check_requirements()
@@ -32,7 +36,15 @@ collect_images()
 {
     if [ $# -gt 0 ]
     then
-        printf '%s\n' "$@"
+        for image_path in "$@"
+        do
+            if [ -f "$image_path" ]
+            then
+                echo "$image_path"
+            else
+                echo "File not found: $image_path" >&2
+            fi
+        done
         return
     fi
 
@@ -61,7 +73,7 @@ wait_for_result()
 
     if ! aws s3api wait object-exists --bucket "$OUT_BUCKET" --key "$result_key"
     then
-        echo "Timeout: no result for $result_key"
+        echo "FAILED: no result for $result_key"
         return 1
     fi
 }
@@ -79,7 +91,7 @@ print_result()
     local result_path="$RESULT_DIR/$1"
     local faces
 
-    faces="$(jq -r '.CelebrityFaces[] | "\(.Name)\t\(.MatchConfidence)"' "$result_path")"
+    faces="$(jq -r '.CelebrityFaces[]? | "\(.Name)\t\(.MatchConfidence)"' "$result_path")"
 
     if [ -z "$faces" ]
     then
@@ -101,7 +113,7 @@ test_image()
 
     echo "Testing $image_path"
     remove_old_result "$result_key"
-    upload_image "$image_path"
+    upload_image "$image_path" || return 1
     wait_for_result "$result_key" || return 1
     download_result "$result_key"
     print_result "$result_key"
@@ -110,6 +122,7 @@ test_image()
 main()
 {
     local images
+    local passed=0
 
     check_requirements
     check_credentials
@@ -123,8 +136,13 @@ main()
 
     for image_path in "${images[@]}"
     do
-        test_image "$image_path"
+        if test_image "$image_path"
+        then
+            passed=$((passed + 1))
+        fi
     done
+
+    echo "Tests passed: $passed of ${#images[@]}"
 }
 
 main "$@"
