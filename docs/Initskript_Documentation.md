@@ -1,6 +1,9 @@
 # Init-Skript
 
 > **Wichtig**: Berechtigung für Computer geben mit `chmod +x init.sh`
+
+![alt text](<Screenshot 2026-12-09 112959.png>)
+
 ## Nutzen
 
 - Richtet alle benötigten AWS-Komponenten für den Face Recognition Service automatisch im AWS Learner-Lab ein
