@@ -51,6 +51,11 @@ if [ ! -f "${LAMBDA_DIR}/index.js" ]; then
     exit 1
 fi
 
+# ES-Module für Node.js 20 aktivieren
+if [ ! -f "${LAMBDA_DIR}/package.json" ]; then
+    printf '{"type":"module"}\n' > "${LAMBDA_DIR}/package.json"
+fi
+
 rm -f "$ZIP_FILE"
 (cd "$LAMBDA_DIR" && zip -r "$ZIP_FILE" . >/dev/null)
 
