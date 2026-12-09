@@ -6,3 +6,8 @@
 |02.12.2026|Projektstruktur|Fabian|
 |02.12.2026|Dokumentation initialisierung|Basil|
 |02.12.2026|Befehle für init.sh-Datei|Yven|
+|09.12.2026|Test-Skript und Doku|Fabian|
+|09.12.2026|init.sh und Doku|Yven|
+|09.12.2026|Lambda und Doku|Basil|
+|09.12.2026|KI-Doku geupdated|Basil|
+|09.12.2026|Testimages vorbereitet|Yven|
