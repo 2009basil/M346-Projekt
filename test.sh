@@ -1,71 +1,18 @@
 #!/bin/bash
+# Author: Fabian Müller
+# Completion Date: 2026-12-09
+# Sources: Claude, AWS-Documentation
 
+# Bucket names need to be changed to fit init.sh
 IN_BUCKET="${IN_BUCKET:-face-recognition-in-bucket}"
 OUT_BUCKET="${OUT_BUCKET:-face-recognition-out-bucket}"
-IMAGE_DIR="test_images"
-RESULT_DIR="output"
-TIMEOUT_SECONDS=60
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+IMAGE_DIR="$SCRIPT_DIR/test_images"
+RESULT_DIR="$SCRIPT_DIR/output"
 
-# The Lambda stores the result as <image file name>.json in the out bucket
 
-upload_image()
+check_requirements()
 {
-    local image_path="$1"
-
-    aws s3 cp "$image_path" "s3://$IN_BUCKET/$(basename "$image_path")" --quiet
-}
-
-remove_old_result()
-{
-    local result_key="$1"
-
-    aws s3 rm "s3://$OUT_BUCKET/$result_key" --quiet
-}
-
-wait_for_result()
-{
-    local result_key="$1"
-    local waited=0
-
-    until aws s3api head-object --bucket "$OUT_BUCKET" --key "$result_key" > /dev/null 2>&1
-    do
-        if [ "$waited" -ge "$TIMEOUT_SECONDS" ]
-        then
-            echo "Timeout: no result for $result_key"
-            return 1
-        fi
-
-        sleep 2
-        waited=$((waited + 2))
-    done
-}
-
-show_result()
-{
-    local result_key="$1"
-    local result_path="$RESULT_DIR/$result_key"
-    local found=0
-
-    mkdir -p "$RESULT_DIR"
-    aws s3 cp "s3://$OUT_BUCKET/$result_key" "$result_path" --quiet
-
-    while IFS=$'\t' read -r name confidence
-    do
-        printf "  %-25s %6.2f%%\n" "$name" "$confidence"
-        found=1
-    done < <(jq -r '.CelebrityFaces[] | "\(.Name)\t\(.MatchConfidence)"' "$result_path")
-
-    if [ "$found" -eq 0 ]
-    then
-        echo "  No celebrity recognized"
-    fi
-}
-
-main()
-{
-    local images=("$@")
-    local processed=0
-
     for tool in aws jq
     do
         if ! command -v "$tool" > /dev/null
@@ -74,36 +21,128 @@ main()
             exit 1
         fi
     done
+}
 
-    if [ ${#images[@]} -eq 0 ]
+check_credentials()
+{
+    if ! aws sts get-caller-identity > /dev/null 2>&1
     then
-        images=("$IMAGE_DIR"/*.jpg "$IMAGE_DIR"/*.jpeg "$IMAGE_DIR"/*.png)
+        echo "No valid AWS credentials. Update them from the Learner Lab."
+        exit 1
+    fi
+}
+
+collect_images()
+{
+    if [ $# -gt 0 ]
+    then
+        for image_path in "$@"
+        do
+            if [ -f "$image_path" ]
+            then
+                echo "$image_path"
+            else
+                echo "File not found: $image_path" >&2
+            fi
+        done
+        return
     fi
 
-    for image_path in "${images[@]}"
+    find "$IMAGE_DIR" -maxdepth 1 -type f \
+        \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) 2> /dev/null | sort
+}
+
+
+remove_old_result()
+{
+    local result_key="$1"
+
+    aws s3 rm "s3://$OUT_BUCKET/$result_key" --quiet
+}
+
+upload_image()
+{
+    local image_path="$1"
+
+    aws s3 cp "$image_path" "s3://$IN_BUCKET/$(basename "$image_path")" --quiet
+}
+
+wait_for_result()
+{
+    local result_key="$1"
+
+    if ! aws s3api wait object-exists --bucket "$OUT_BUCKET" --key "$result_key"
+    then
+        echo "FAILED: no result for $result_key"
+        return 1
+    fi
+}
+
+download_result()
+{
+    local result_key="$1"
+
+    mkdir -p "$RESULT_DIR"
+    aws s3 cp "s3://$OUT_BUCKET/$result_key" "$RESULT_DIR/$result_key" --quiet
+}
+
+print_result()
+{
+    local result_path="$RESULT_DIR/$1"
+    local faces
+
+    faces="$(jq -r '.CelebrityFaces[]? | "\(.Name)\t\(.MatchConfidence)"' "$result_path")"
+
+    if [ -z "$faces" ]
+    then
+        echo "  No celebrity recognized"
+        return
+    fi
+
+    while IFS=$'\t' read -r name confidence
     do
-        [ -f "$image_path" ] || continue
+        printf "  %-25s %6.2f%%\n" "$name" "$confidence"
+    done <<< "$faces"
+}
 
-        local result_key
-        result_key="$(basename "$image_path").json"
+test_image()
+{
+    local image_path="$1"
+    local result_key
+    result_key="$(basename "$image_path").json"
 
-        echo "Testing $image_path"
-        remove_old_result "$result_key"
-        upload_image "$image_path"
+    echo "Testing $image_path"
+    remove_old_result "$result_key"
+    upload_image "$image_path" || return 1
+    wait_for_result "$result_key" || return 1
+    download_result "$result_key"
+    print_result "$result_key"
+}
 
-        if wait_for_result "$result_key"
-        then
-            show_result "$result_key"
-        fi
+main()
+{
+    local images
+    local passed=0
 
-        processed=$((processed + 1))
-    done
+    check_requirements
+    check_credentials
+    mapfile -t images < <(collect_images "$@")
 
-    if [ "$processed" -eq 0 ]
+    if [ ${#images[@]} -eq 0 ]
     then
         echo "No images found in $IMAGE_DIR"
         exit 1
     fi
+
+    for image_path in "${images[@]}"
+    do
+        if test_image "$image_path"
+        then
+            passed=$((passed + 1))
+        fi
+    done
+
+    echo "Tests passed: $passed of ${#images[@]}"
 }
 
 main "$@"
