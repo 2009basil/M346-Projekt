@@ -1,5 +1,7 @@
 # Lambda-Funktion
 
+![alt text](<Screenshot 2026-12-09 112823.png>)
+
 ## Nutzen
 
 - Nimmt hochgeladene Bilder aus dem In-Bucket (Quell-Bucket) entgegen
