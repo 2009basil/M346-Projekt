@@ -3,9 +3,9 @@
 # Completion Date: 2026-12-09
 # Sources: Claude, AWS-Documentation
 
-# Bucket names need to be changed to fit init.sh
-IN_BUCKET="${IN_BUCKET:-face-recognition-in-bucket}"
-OUT_BUCKET="${OUT_BUCKET:-face-recognition-out-bucket}"
+PREFIX="m346-facerec-$(date +%Y)"
+IN_BUCKET="${IN_BUCKET:-${PREFIX}-in-bucket}"
+OUT_BUCKET="${OUT_BUCKET:-${PREFIX}-out-bucket}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE_DIR="$SCRIPT_DIR/test_images"
 RESULT_DIR="$SCRIPT_DIR/output"
