@@ -11,3 +11,5 @@
 |09.12.2026|Lambda und Doku|Basil|
 |09.12.2026|KI-Doku geupdated|Basil|
 |09.12.2026|Testimages vorbereitet|Yven|
+|09.12.2026|Init & Test ausprobieren|Yven|
+|09.12.2026|Diagramme zeichnen|Basil|
