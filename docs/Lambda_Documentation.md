@@ -12,7 +12,7 @@
 ### Allgemeines
 
 - event-driven
-- startet wenn Bild in In-Bucket hochgeladne wird
+- startet wenn Bild in In-Bucket hochgeladen wird
 - asynchron
 
 ### Ausserhalb Handler
