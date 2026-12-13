@@ -7,7 +7,7 @@ In diesem File wird beschrieben, wie `test.sh` verwendet wird und wie man das Pr
 - Laufende Learner-Lab-Session mit ausreichend Restbudget (jedes analysierte Bild verursacht minimale Kosten)
 - AWS CLI mit aktuellen Zugangsdaten (Access Key, Secret Key und Session Token)
 - Die Tools `aws` und `jq` sind installiert ([`jq` installieren](https://jqlang.org/download/))
-- Die 4 Testbilder (### Bildnamen einfügen ###) liegen im Ordner `test_images`. Es können auch mehr sein, aber alle zusätzlichen werden hier nicht dokumentiert.
+- Die 4 Testbilder (ArnoldSchwarzenegger.jpeg, ChrisHemsworth&TomHiddleston.jpeg, DwayneJohnson.jpeg, NotExistingPerson.jpeg) liegen im Ordner `test_images`. Es können auch mehr sein, aber alle zusätzlichen werden hier nicht dokumentiert.
 - Ausführungsrechte für den aktuellen User für `test.sh`.
 
 ## Ablauf
@@ -77,7 +77,7 @@ Testing <Pfad>/<Bildname>.jpg
 
 | Bild | Erwartete Ausgabe | Fall |
 |-|-|-|
-| `<Bildname1>.jpg` | `<Name>` | Person erkannt |
-| `<Bildname2>.png` | `<Name>`| Person erkannt |
-| `<Bildname3>.jpg` | `No celebrity recognized` | Keine Person erkannt |
-| `<Bildname4>.jpg` | `<Name 1>`, `<Name 2>` | Mehrere Personen erkannt |
+| `ArnoldSchwarzenegger.jpeg` | `Arnold Schwarzenegger` | Person erkannt |
+| `ChrisHemsworth&TomHiddleston.jpeg` | `Chris Hemsworth`, `Tom Hiddleston`| Mehrere Personen erkannt |
+| `DwayneJohnson.jpeg` | `Dwayne Johnson` | Person erkannt |
+| `NotExistingPerson.jpeg` | `No celebrity recognized` | Keine Person erkannt |
