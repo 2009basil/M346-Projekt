@@ -6,6 +6,7 @@ In diesem File wird beschrieben, wie `test.sh` verwendet wird und wie man das Pr
 
 - Laufende Learner-Lab-Session mit ausreichend Restbudget (jedes analysierte Bild verursacht minimale Kosten)
 - AWS CLI mit aktuellen Zugangsdaten (Access Key, Secret Key und Session Token)
+- Region United States (N. Virginia), `us-east-1`. Die Skripte setzen sie automatisch. Wer Ressourcen in der AWS-Console prüft, wählt dort dieselbe Region.
 - Die Tools `aws` und `jq` sind installiert ([`jq` installieren](https://jqlang.org/download/))
 - Die 4 Testbilder (ArnoldSchwarzenegger.jpeg, ChrisHemsworth&TomHiddleston.jpeg, DwayneJohnson.jpeg, NotExistingPerson.jpeg) liegen im Ordner `test_images`. Es können auch mehr sein, aber alle zusätzlichen werden hier nicht dokumentiert.
 - Ausführungsrechte für den aktuellen User für `test.sh`.
@@ -13,6 +14,8 @@ In diesem File wird beschrieben, wie `test.sh` verwendet wird und wie man das Pr
 ## Ablauf
 
 Bevor `test.sh` erfolgreich ausgeführt werden kann, muss das Skript `init.sh` ausgeführt werden, damit die nötigen Buckets und die Lambda-Funktion erstellt werden. [So wird es ausgeführt](./initskript_Dokumentation.md).
+
+Die Namen der Buckets und der Lambda-Funktion enthalten die AWS-Account-ID (`m346-facerec-<Account-ID>-in-bucket`, `m346-facerec-<Account-ID>-out-bucket` und `m346-facerec-<Account-ID>-function`). `init.sh` gibt die verwendeten Namen am Ende aus. `init.sh` und `test.sh` müssen im selben AWS-Account ausgeführt werden, sonst stimmen die Namen nicht überein.
 
 Wenn `init.sh` ausgeführt wurde und die Abhängigkeiten geprüft wurden, kann `test.sh` gestartet werden. Navigiere dafür in das Verzeichnis, in dem die Datei liegt, und führe folgenden Befehl aus:
 
@@ -25,6 +28,7 @@ Ohne Argument werden alle Bilder im Ordner `test_images` getestet. Optional kön
 ```bash
 ./test.sh test_images/<Bildname1>.jpg test_images/<Bildname2>.png
 ```
+
 > **Hinweis zu Dateinamen:** Das Ergebnis wird unter dem Bildnamen ohne Dateiendung gespeichert (`<Bildname>-celebrities.json`). Bilder, die sich nur in der Endung unterscheiden (z. B. `foto.jpg` und `foto.png`) oder aus verschiedenen Ordnern stammen, überschreiben sich deshalb im Bucket gegenseitig. Im Ordner `test_images` sollten die Bildnamen auch ohne Endung eindeutig sein.
 
 ### Fehlerhafte Ausgabe prüfen und verbessern
@@ -39,7 +43,7 @@ Wenn die Konsole `File not found: ...` ausgibt, wurde ein angegebener Pfad nicht
 
 #### Fehlerhafte Abfragen
 
-Wenn die Konsole `FAILED: no result for ...` ausgibt, lag nach ca. 100 Sekunden kein Ergebnis im Out-Bucket. Der Test für dieses Bild gilt dann als fehlgeschlagen, und das Skript läuft mit dem nächsten Bild weiter. Mögliche Ursachen sind ein nicht ausgelöster Trigger, ein Fehler in der Lambda-Funktion oder falsche Bucket-Namen. Die Logs der Lambda in CloudWatch zeigen die genaue Ursache.
+Wenn die Konsole `FAILED: no result for ...` ausgibt, lag nach ca. 100 Sekunden kein Ergebnis im Out-Bucket. Der Test für dieses Bild gilt dann als fehlgeschlagen, und das Skript läuft mit dem nächsten Bild weiter. Mögliche Ursachen sind ein nicht ausgelöster Trigger, ein Fehler in der Lambda-Funktion oder falsche Bucket-Namen (z. B. weil `init.sh` in einem anderen AWS-Account ausgeführt wurde). Die Logs der Lambda in CloudWatch (Log group `/aws/lambda/m346-facerec-<Account-ID>-function`, Region `us-east-1`) zeigen die genaue Ursache.
 
 ### Positive Ausgaben
 

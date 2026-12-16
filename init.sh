@@ -1,57 +1,72 @@
 #!/bin/bash
-# Projekt: M346 - Face Recognition Service (AWS Rekognition)
-# Datei: init.sh
-# Autor: Yven Keller
-# Datum: 2026-12-09
-# Quelle: Lehrmittel M346
+# Project: M346 - Face Recognition Service (AWS Rekognition)
+# File: init.sh
+# Author: Yven Keller
+# Date: 2026-12-09
+# Source: M346 course material
 
-# Konfiguration
-PREFIX="m346-facerec-$(date +%Y)"
+set -e
+trap 'echo "ERROR: Setup failed at line $LINENO." >&2' ERR
 
+# Configuration
+REGION="us-east-1"
+export AWS_DEFAULT_REGION="$REGION"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAMBDA_DIR="$SCRIPT_DIR/lambda"
+ZIP_FILE="/tmp/lambda_function.zip"
+
+echo "Starting setup for Face Recognition Service"
+
+# Check required tools
+for tool in aws zip
+do
+    if ! command -v "$tool" >/dev/null; then
+        echo "ERROR: Missing tool: $tool"
+        exit 1
+    fi
+done
+
+# Determine AWS account ID (used for unique names) and LabRole
+ACCOUNT_ID=$(aws sts get-caller-identity --query "Account" --output text) || ACCOUNT_ID=""
+
+if [ -z "$ACCOUNT_ID" ]; then
+    echo "ERROR: No connection to AWS. Please check ~/.aws/credentials!"
+    exit 1
+fi
+
+# Names must match the ones used in test.sh
+PREFIX="m346-facerec-${ACCOUNT_ID}"
 IN_BUCKET="${PREFIX}-in-bucket"
 OUT_BUCKET="${PREFIX}-out-bucket"
 LAMBDA_NAME="${PREFIX}-function"
-REGION="us-east-1"
-
-LAMBDA_DIR="./lambda"
-ZIP_FILE="/tmp/lambda_function.zip"
-
-echo "Starte Setup für Face Recognition Service"
-
-# AWS Account-ID und LabRole ermitteln
-ACCOUNT_ID=$(aws sts get-caller-identity --query "Account" --output text)
 ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/LabRole"
 
-if [ -z "$ACCOUNT_ID" ]; then
-    echo "FEHLER: Keine Verbindung zu AWS. Bitte ~/.aws/credentials prüfen!"
-    exit 1
-fi
-
-# S3-Buckets erstellen
-echo "-> Prüfe und erstelle S3-Buckets..."
+# Create S3 buckets
+echo "-> Checking and creating S3 buckets..."
 
 if aws s3api head-bucket --bucket "$IN_BUCKET" 2>/dev/null; then
-    echo "   In-Bucket '$IN_BUCKET' existiert bereits."
+    echo "   In-bucket '$IN_BUCKET' already exists."
 else
     aws s3api create-bucket --bucket "$IN_BUCKET" --region "$REGION" >/dev/null
-    echo "   In-Bucket '$IN_BUCKET' erstellt."
+    echo "   In-bucket '$IN_BUCKET' created."
 fi
 
 if aws s3api head-bucket --bucket "$OUT_BUCKET" 2>/dev/null; then
-    echo "   Out-Bucket '$OUT_BUCKET' existiert bereits."
+    echo "   Out-bucket '$OUT_BUCKET' already exists."
 else
     aws s3api create-bucket --bucket "$OUT_BUCKET" --region "$REGION" >/dev/null
-    echo "   Out-Bucket '$OUT_BUCKET' erstellt."
+    echo "   Out-bucket '$OUT_BUCKET' created."
 fi
 
-# Lambda-Code als ZIP-Archiv verpacken
-echo "-> Verpacke Lambda-Code..."
+# Package Lambda code as ZIP archive
+echo "-> Packaging Lambda code..."
 if [ ! -f "${LAMBDA_DIR}/index.js" ]; then
-    echo "FEHLER: ${LAMBDA_DIR}/index.js wurde nicht gefunden!"
+    echo "ERROR: ${LAMBDA_DIR}/index.js not found!"
     exit 1
 fi
 
-# ES-Module für Node.js 20 aktivieren
+# Enable ES modules for Node.js 20
 if [ ! -f "${LAMBDA_DIR}/package.json" ]; then
     printf '{"type":"module"}\n' > "${LAMBDA_DIR}/package.json"
 fi
@@ -59,21 +74,25 @@ fi
 rm -f "$ZIP_FILE"
 (cd "$LAMBDA_DIR" && zip -r "$ZIP_FILE" . >/dev/null)
 
-# Lambda-Funktion erstellen oder aktualisieren
-echo "-> Erstelle oder aktualisiere Lambda-Funktion..."
+# Create or update Lambda function
+echo "-> Creating or updating Lambda function..."
 
 if aws lambda get-function --function-name "$LAMBDA_NAME" >/dev/null 2>&1; then
-    echo "   Lambda-Funktion existiert bereits. Aktualisiere Code und Konfiguration..."
+    echo "   Lambda function already exists. Updating code and configuration..."
     aws lambda update-function-code \
         --function-name "$LAMBDA_NAME" \
         --zip-file "fileb://${ZIP_FILE}" >/dev/null
-    
-    # Kurz warten, bis das Code-Update abgeschlossen ist
+
+    # Wait until the code update is finished
     aws lambda wait function-updated --function-name "$LAMBDA_NAME"
-    
+
     aws lambda update-function-configuration \
         --function-name "$LAMBDA_NAME" \
+        --timeout 15 \
         --environment "Variables={OUT_BUCKET=${OUT_BUCKET}}" >/dev/null
+
+    # Wait until the configuration update is finished
+    aws lambda wait function-updated --function-name "$LAMBDA_NAME"
 else
     aws lambda create-function \
         --function-name "$LAMBDA_NAME" \
@@ -83,23 +102,23 @@ else
         --zip-file "fileb://${ZIP_FILE}" \
         --timeout 15 \
         --environment "Variables={OUT_BUCKET=${OUT_BUCKET}}" >/dev/null
-    
-    # Warten, bis die Funktion aktiv und bereit ist
+
+    # Wait until the function is active and ready
     aws lambda wait function-active-v2 --function-name "$LAMBDA_NAME"
-    echo "   Lambda-Funktion '$LAMBDA_NAME' erstellt."
+    echo "   Lambda function '$LAMBDA_NAME' created."
 fi
 
-# Temporäre ZIP-Datei wieder aufräumen
+# Clean up temporary ZIP file
 rm -f "$ZIP_FILE"
 
-# Berechtigung und S3-Trigger einrichten
-# Erlaubt dem In-Bucket, die Lambda-Funktion bei einem Upload aufzurufen.
-echo "-> Konfiguriere Berechtigungen und S3-Trigger..."
+# Set up permission and S3 trigger
+# Allows the in-bucket to invoke the Lambda function on upload.
+echo "-> Configuring permissions and S3 trigger..."
 
-# Alte Berechtigung entfernen, damit mehrfache Ausführung klappt
+# Remove old permission so the script can be run multiple times
 aws lambda remove-permission \
     --function-name "$LAMBDA_NAME" \
-    --statement-id "s3-trigger-permission" >/dev/null 2>&1
+    --statement-id "s3-trigger-permission" >/dev/null 2>&1 || true
 
 aws lambda add-permission \
     --function-name "$LAMBDA_NAME" \
@@ -111,7 +130,7 @@ aws lambda add-permission \
 
 LAMBDA_ARN=$(aws lambda get-function --function-name "$LAMBDA_NAME" --query "Configuration.FunctionArn" --output text)
 
-# S3-Event-Notification auf dem In-Bucket aktivieren
+# Enable S3 event notification on the in-bucket
 aws s3api put-bucket-notification-configuration \
     --bucket "$IN_BUCKET" \
     --notification-configuration "{
@@ -123,12 +142,12 @@ aws s3api put-bucket-notification-configuration \
         ]
     }" >/dev/null
 
-# Übersicht der erstellten Komponenten ausgeben
+# Print overview of the created components
 
 echo ""
-echo " Setup erfolgreich abgeschlossen! Verwendete Komponenten:"
+echo " Setup completed successfully! Components used:"
 echo " Region:          $REGION"
-echo " In-Bucket:       $IN_BUCKET"
-echo " Out-Bucket:      $OUT_BUCKET"
-echo " Lambda-Funktion: $LAMBDA_NAME"
-echo " IAM-Rolle:       $ROLE_ARN"
+echo " In-bucket:       $IN_BUCKET"
+echo " Out-bucket:      $OUT_BUCKET"
+echo " Lambda function: $LAMBDA_NAME"
+echo " IAM role:        $ROLE_ARN"

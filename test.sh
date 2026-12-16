@@ -3,9 +3,10 @@
 # Completion Date: 2026-12-16
 # Sources: Claude, AWS-Documentation
 
-PREFIX="m346-facerec-$(date +%Y)"
-IN_BUCKET="${IN_BUCKET:-${PREFIX}-in-bucket}"
-OUT_BUCKET="${OUT_BUCKET:-${PREFIX}-out-bucket}"
+REGION="us-east-1"
+export AWS_DEFAULT_REGION="$REGION"
+export LC_NUMERIC=C
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE_DIR="$SCRIPT_DIR/test_images"
 RESULT_DIR="$SCRIPT_DIR/output"
@@ -30,6 +31,16 @@ check_credentials()
         echo "No valid AWS credentials. Update them from the Learner Lab."
         exit 1
     fi
+}
+
+set_bucket_names()
+{
+    local account_id
+    account_id="$(aws sts get-caller-identity --query "Account" --output text)"
+
+    PREFIX="m346-facerec-${account_id}"
+    IN_BUCKET="${IN_BUCKET:-${PREFIX}-in-bucket}"
+    OUT_BUCKET="${OUT_BUCKET:-${PREFIX}-out-bucket}"
 }
 
 collect_images()
@@ -108,9 +119,9 @@ print_result()
 test_image()
 {
     local image_path="$1"
-    local result_key
     local base_name
-    
+    local result_key
+
     base_name="$(basename "$image_path")"
     base_name="${base_name%.*}"
     result_key="${base_name}-celebrities.json"
@@ -130,6 +141,7 @@ main()
 
     check_requirements
     check_credentials
+    set_bucket_names
     mapfile -t images < <(collect_images "$@")
 
     if [ ${#images[@]} -eq 0 ]
