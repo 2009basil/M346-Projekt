@@ -25,9 +25,9 @@ Ohne Argument werden alle Bilder im Ordner `test_images` getestet. Optional kön
 ```bash
 ./test.sh test_images/<Bildname1>.jpg test_images/<Bildname2>.png
 ```
- > **Hinweis zu Dateinamen:** Das Ergebnis wird unter dem Namen des Bildes gespeichert (`<Bildname>.json`). Bilder mit gleichem Dateinamen, z. B. aus verschiedenen Ordnern, überschreiben sich deshalb im Bucket gegenseitig. Verwende bei mehreren angegebenen Bildern eindeutige Dateinamen. Im Ordner `test_images` ist das automatisch gegeben, da ein Ordner keine zwei Dateien mit gleichem Namen enthalten kann.
+> **Hinweis zu Dateinamen:** Das Ergebnis wird unter dem Bildnamen ohne Dateiendung gespeichert (`<Bildname>-celebrities.json`). Bilder, die sich nur in der Endung unterscheiden (z. B. `foto.jpg` und `foto.png`) oder aus verschiedenen Ordnern stammen, überschreiben sich deshalb im Bucket gegenseitig. Im Ordner `test_images` sollten die Bildnamen auch ohne Endung eindeutig sein.
 
-### Fehlerhafte Ausgabe prüfen und Verbessern
+### Fehlerhafte Ausgabe prüfen und verbessern
 
 #### Fehlerhafte Abhängigkeiten
 

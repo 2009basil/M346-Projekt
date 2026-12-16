@@ -1,6 +1,6 @@
 #!/bin/bash
 # Author: Fabian Müller
-# Completion Date: 2026-12-09
+# Completion Date: 2026-12-16
 # Sources: Claude, AWS-Documentation
 
 PREFIX="m346-facerec-$(date +%Y)"
@@ -91,7 +91,7 @@ print_result()
     local result_path="$RESULT_DIR/$1"
     local faces
 
-    faces="$(jq -r '.CelebrityFaces[]? | "\(.Name)\t\(.MatchConfidence)"' "$result_path")"
+    faces="$(jq -r '.recognizedCelebrities[]? | "\(.name)\t\(.matchConfidence)"' "$result_path")"
 
     if [ -z "$faces" ]
     then
