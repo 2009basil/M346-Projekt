@@ -13,3 +13,8 @@
 |09.12.2026|Testimages vorbereitet|Yven|
 |09.12.2026|Init & Test ausprobieren|Yven|
 |09.12.2026|Diagramme zeichnen|Basil|
+|16.12.2026|Init & Test ausprobieren|Yven|
+|16.12.2026|Bugfixing in Files|Fabian|
+|16.12.2026|Files angleichen|Fabian|
+|16.12.2026|Doku für Lambda und Init beendet|Basil|
+|16.12.2026|KI-Nutzung Doku angepasst|alle|
