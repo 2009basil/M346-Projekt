@@ -12,9 +12,11 @@ trap 'echo "ERROR: Setup failed at line $LINENO." >&2' ERR
 REGION="us-east-1"
 export AWS_DEFAULT_REGION="$REGION"
 
+# Work from the script directory and use relative paths (also works in Git Bash on Windows)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LAMBDA_DIR="$SCRIPT_DIR/lambda"
-ZIP_FILE="/tmp/lambda_function.zip"
+cd "$SCRIPT_DIR"
+LAMBDA_DIR="lambda"
+ZIP_FILE="lambda_function.zip"
 
 echo "Starting setup for Face Recognition Service"
 
@@ -72,7 +74,7 @@ if [ ! -f "${LAMBDA_DIR}/package.json" ]; then
 fi
 
 rm -f "$ZIP_FILE"
-(cd "$LAMBDA_DIR" && zip -r "$ZIP_FILE" . >/dev/null)
+(cd "$LAMBDA_DIR" && zip -r "../$ZIP_FILE" . >/dev/null)
 
 # Create or update Lambda function
 echo "-> Creating or updating Lambda function..."

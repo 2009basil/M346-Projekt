@@ -47,15 +47,17 @@ Wenn die Konsole `FAILED: no result for ...` ausgibt, lag nach ca. 100 Sekunden 
 
 ### Positive Ausgaben
 
-Pro Bild gibt das Skript die Zeile `Testing <Pfad>` aus, danach die Ergebnisse. Am Ende steht eine Zusammenfassung wie `Tests passed: 4 of 4`. Die vollständigen Ergebnisse liegen zusätzlich als JSON im Ordner `output/`.
+Pro Bild gibt das Skript die Zeile `Testing <Pfad>` aus, danach die Ergebnisse. `<Projektordner>` steht in den folgenden Beispielen für den absoluten Pfad des Projektordners auf dem jeweiligen Rechner. Am Ende steht eine Zusammenfassung wie `Tests passed: 4 of 4`. Die vollständigen Ergebnisse liegen zusätzlich als JSON im Ordner `output/`.
+
+Die Beispiele stammen aus einem Testlauf vom 16.12.2026. Die Erkennungssicherheit (MatchConfidence) wird auf zwei Nachkommastellen gerundet. Ein Wert von `100.00%` bedeutet deshalb einen Wert knapp unter 100 (z. B. 99.999).
 
 #### Person erkannt
 
 Wird eine bekannte Person erkannt, erscheint eine Zeile mit dem Namen und der Erkennungssicherheit (MatchConfidence) in Prozent:
 
 ```
-Testing <Pfad>/<Bildname>.jpg
-  <Name>                    <xx.xx>%
+Testing <Projektordner>/test_images/ArnoldSchwarzenegger.jpeg
+  Arnold Schwarzenegger     100.00%
 ```
 
 #### Mehrere Personen erkannt
@@ -63,25 +65,51 @@ Testing <Pfad>/<Bildname>.jpg
 Bei mehreren erkannten Personen erscheint pro Person eine Zeile:
 
 ```
-Testing <Pfad>/<Bildname>.jpg
-  <Name 1>                  <xx.xx>%
-  <Name 2>                  <xx.xx>%
+Testing <Projektordner>/test_images/ChrisHemsworth&TomHiddleston.jpeg
+  Tom Hiddleston            100.00%
+  Chris Hemsworth           100.00%
 ```
+
+Rekognition analysiert alle Gesichter eines Bildes, auch sehr kleine im Hintergrund. Beim Bild `DwayneJohnson.jpeg` erscheinen deshalb zusätzlich zu Dwayne Johnson weitere Namen mit deutlich tieferer Erkennungssicherheit:
+
+```
+Testing <Projektordner>/test_images/DwayneJohnson.jpeg
+  Dwayne Johnson             99.95%
+  Elizabeth Gilbert          76.55%
+  Moyoco Anno                91.57%
+  Walter Jones               80.61%
+```
+
+Das Foto zeigt neben Dwayne Johnson eine Menschenmenge. In der Ergebnisdatei sind die zusätzlichen Treffer sehr kleine, unscharfe Gesichter (Sharpness-Werte unter 5), bei denen es sich vermutlich um falsche Zuordnungen handelt. Das ist kein Fehler des Skripts, sondern das Ergebnis von Amazon Rekognition. Die Erkennungssicherheit ist ein Hinweis, wie verlässlich ein Treffer ist: Bei der Hauptperson liegt sie bei 99.95 %, bei den kleinen Gesichtern zwischen 76 % und 92 %.
 
 #### Keine Person erkannt
 
 Wird keine bekannte Person erkannt, ist das kein Fehler. Das Bild wurde analysiert, es zeigt nur niemanden, den Rekognition als bekannt einstuft:
 
 ```
-Testing <Pfad>/<Bildname>.jpg
+Testing <Projektordner>/test_images/NotExistingPerson.jpeg
   No celebrity recognized
 ```
+
+Gesichter, die nicht als bekannte Person erkannt werden, stehen nur in der Ergebnisdatei (`UnrecognizedFaces`) und nicht auf der Konsole.
+
+### Ergebnisdatei
+
+Pro Bild liegt im Ordner `output/` die Datei `<Bildname>-celebrities.json`. Wichtige Felder:
+
+| Feld | Inhalt |
+|-|-|
+| `sourceBucket`, `sourceKey` | Bucket und Name des analysierten Bildes |
+| `analyzedAt` | Zeitpunkt der Analyse (UTC) |
+| `celebrityCount` | Anzahl der erkannten bekannten Personen |
+| `recognizedCelebrities` | Zusammenfassung mit `name`, `matchConfidence`, `id` und `urls` pro Person. Diese Liste gibt `test.sh` aus. |
+| `fullRekognitionResponse` | Vollständige Antwort von Rekognition mit `CelebrityFaces` (Details pro erkannter Person) und `UnrecognizedFaces` (nicht erkannte Gesichter) |
 
 ### Erwartete Ausgaben
 
 | Bild | Erwartete Ausgabe | Fall |
 |-|-|-|
 | `ArnoldSchwarzenegger.jpeg` | `Arnold Schwarzenegger` | Person erkannt |
-| `ChrisHemsworth&TomHiddleston.jpeg` | `Chris Hemsworth`, `Tom Hiddleston`| Mehrere Personen erkannt |
-| `DwayneJohnson.jpeg` | `Dwayne Johnson` | Person erkannt |
+| `ChrisHemsworth&TomHiddleston.jpeg` | `Chris Hemsworth`, `Tom Hiddleston` | Mehrere Personen erkannt |
+| `DwayneJohnson.jpeg` | `Dwayne Johnson` mit ca. 99.95 %, zusätzlich weitere Treffer mit tieferer Erkennungssicherheit (Menschenmenge im Hintergrund) | Mehrere Personen erkannt |
 | `NotExistingPerson.jpeg` | `No celebrity recognized` | Keine Person erkannt |

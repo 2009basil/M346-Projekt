@@ -33,6 +33,7 @@ check_credentials()
     fi
 }
 
+# Bucket names must match the ones created by init.sh
 set_bucket_names()
 {
     local account_id
@@ -102,7 +103,7 @@ print_result()
     local result_path="$RESULT_DIR/$1"
     local faces
 
-    faces="$(jq -r '.recognizedCelebrities[]? | "\(.name)\t\(.matchConfidence)"' "$result_path")"
+    faces="$(jq -r '.recognizedCelebrities[]? | "\(.name)\t\(.matchConfidence)"' "$result_path" | tr -d '\r')"
 
     if [ -z "$faces" ]
     then
