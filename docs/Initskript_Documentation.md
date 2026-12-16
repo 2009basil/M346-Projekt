@@ -11,6 +11,24 @@
 - Verpackt und erstellt oder aktualisiert die Lambda-Funktion inkl. Umgebungsvariable `OUT_BUCKET`
 - Konfiguriert Berechtigungen und den S3-Event-Trigger auf dem In-Bucket und gibt eine Übersicht aller verwendeten Ressourcen aus
 
+## Ablauf im Überblick
+
+```mermaid
+flowchart TD
+    A(["./init.sh starten"]) --> B{"AWS-Verbindung und index.js vorhanden?"}
+    B -->|Nein| X(["Abbruch mit Fehlermeldung"])
+    B -->|Ja| C["In- und Out-Bucket erstellen, falls nötig"]
+    C --> D["Lambda-Code als ZIP verpacken"]
+    D --> E{"Lambda existiert bereits?"}
+    E -->|Nein| F["Lambda erstellen"]
+    E -->|Ja| G["Code und Variable aktualisieren"]
+    F --> H["Berechtigung und S3-Trigger setzen"]
+    G --> H
+    H --> I(["Verwendete Ressourcen ausgeben"])
+```
+
+*Rechtecke sind Aktionen, Rauten sind Prüfungen. Das Skript kann mehrfach ausgeführt werden.*
+
 ## Funktionsweise
 
 ### Allgemeines
