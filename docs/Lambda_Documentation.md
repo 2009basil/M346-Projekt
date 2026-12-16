@@ -1,28 +1,11 @@
 # Lambda-Funktion
 
-![alt text](<Screenshot 2026-12-09 112823.png>)
-
 ## Nutzen
 
 - Nimmt hochgeladene Bilder aus dem In-Bucket (Quell-Bucket) entgegen
 - Übergibt die Bilder an Amazon Rekognition (`RecognizeCelebrities`) zur Erkennung bekannter Persönlichkeiten
 - Gibt erkannte Namen und `MatchConfidence` übersichtlich auf der Konsole aus
 - Speichert die vollständigen Analyseergebnisse als JSON-Datei im Out-Bucket
-
-## Architektur
-
-```mermaid
-flowchart LR
-    U["Benutzer / test.sh"] -->|"1. Bild hochladen"| IN[("S3 In-Bucket")]
-    IN -->|"2. Trigger"| L["Lambda-Funktion"]
-    L -->|"3. Analyse anfragen"| R["Amazon Rekognition"]
-    R -->|"4. Namen und MatchConfidence"| L
-    L -->|"5. JSON speichern"| OUT[("S3 Out-Bucket")]
-    L -.->|"Logs"| CW["CloudWatch"]
-    OUT -->|"6. JSON herunterladen"| U
-```
-
-*Die Zahlen zeigen die Reihenfolge vom Upload bis zum Ergebnis. Die gestrichelte Linie steht für die Protokollierung.*
 
 ## Funktionsweise
 

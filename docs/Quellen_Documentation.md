@@ -17,3 +17,5 @@ Die Testbilder liegen im Ordner `test_images/`.
 - [AWS CLI Dokumentation](https://docs.aws.amazon.com/cli/latest/)
 - [Node.js](https://nodejs.org/)
 - [jq Download](https://jqlang.org/download/)
+- [Claude](https://claude.ai)
+- [Gemini](https://gemini.google.com)

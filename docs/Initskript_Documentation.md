@@ -1,53 +1,49 @@
-# Init-Skript
-
-> **Wichtig**: Berechtigung für Computer geben mit `chmod +x init.sh`
-
-![alt text](<Screenshot 2026-12-09 112959.png>)
+# Lambda-Funktion
 
 ## Nutzen
 
-- Richtet alle benötigten AWS-Komponenten für den Face Recognition Service automatisch im AWS Learner-Lab ein
-- Erstellt oder prüft In-Bucket und Out-Bucket in S3
-- Verpackt und erstellt oder aktualisiert die Lambda-Funktion inkl. Umgebungsvariable `OUT_BUCKET`
-- Konfiguriert Berechtigungen und den S3-Event-Trigger auf dem In-Bucket und gibt eine Übersicht aller verwendeten Ressourcen aus
+- Nimmt hochgeladene Bilder aus dem In-Bucket (Quell-Bucket) entgegen
+- Übergibt die Bilder an Amazon Rekognition (`RecognizeCelebrities`) zur Erkennung bekannter Persönlichkeiten
+- Gibt erkannte Namen und `MatchConfidence` übersichtlich in den CloudWatch Logs aus
+- Speichert die vollständigen Analyseergebnisse als JSON-Datei im Out-Bucket
 
 ## Ablauf im Überblick
 
 ```mermaid
 flowchart TD
-    A(["./init.sh starten"]) --> B{"AWS-Verbindung und index.js vorhanden?"}
-    B -->|Nein| X(["Abbruch mit Fehlermeldung"])
-    B -->|Ja| C["In- und Out-Bucket erstellen, falls nötig"]
-    C --> D["Lambda-Code als ZIP verpacken"]
-    D --> E{"Lambda existiert bereits?"}
-    E -->|Nein| F["Lambda erstellen"]
-    E -->|Ja| G["Code und Variable aktualisieren"]
-    F --> H["Berechtigung und S3-Trigger setzen"]
-    G --> H
-    H --> I(["Verwendete Ressourcen ausgeben"])
+    A(["S3-Event: neues Bild"]) --> B{"OUT_BUCKET gesetzt?"}
+    B -->|Nein| F(["Abbruch mit Fehler"])
+    B -->|Ja| C["Dateiname dekodieren"]
+    C --> D["RecognizeCelebrities aufrufen"]
+    D --> E["Namen und MatchConfidence ausgeben"]
+    E --> G(["JSON im Out-Bucket speichern"])
 ```
 
-*Rechtecke sind Aktionen, Rauten sind Prüfungen. Das Skript kann mehrfach ausgeführt werden.*
+*Rechtecke sind Aktionen, Rauten sind Prüfungen. Ablauf innerhalb des Handlers bei einem Aufruf.*
 
 ## Funktionsweise
 
 ### Allgemeines
 
-- Idempotent aufgebaut (kann mehrfach ausgeführt werden, ohne bestehende Ressourcen zu zerstören)
-- Nutzt die AWS CLI (`aws sts`, `aws s3api`, `aws lambda`) für Setup und Konfiguration
-- Verwendet einen zentralen `PREFIX` mit aktuellem Jahr (`$(date +%Y)`), damit Namen einfach anpassbar bleiben
+- Event-driven (ES-Modul auf Node.js 20)
+- Startet automatisch, wenn ein Bild in den In-Bucket hochgeladen wird
+- Arbeitet asynchron (`export const handler = async (event) => ...`)
 
-### Vorbereitung & Prüfung
+### Ausserhalb Handler
 
-- Ermittelt über `aws sts get-caller-identity` die AWS Account-ID und leitet daraus die `LabRole` ab
-- Bricht mit einer Fehlermeldung ab, falls keine gültige AWS-Verbindung besteht oder `./lambda/index.js` fehlt
-- Erstellt `IN_BUCKET` und `OUT_BUCKET` in der konfigurierten Region (`us-east-1`), falls sie noch nicht existieren
+- **SDK-Clients:** Erstellt über `RekognitionClient` und `S3Client` die Verbindung zu Amazon Rekognition & S3
+- **Umgebungsvariable `OUT_BUCKET`:** Ist flexibel was den Namen des Buckets angeht dank `process.env.OUT_BUCKET`
 
-### Lambda-Deployment & Trigger
+### Ablauf bei Aufruf
 
-- Packt den Inhalt von `./lambda` temporär in ein ZIP-Archiv (`/tmp/lambda_function.zip`) und räumt die Datei danach wieder auf
-- Erstellt die Lambda-Funktion (`nodejs20.x`, Handler `index.handler`, Timeout `15s`) oder aktualisiert Code und Umgebungsvariable (`OUT_BUCKET`), falls sie schon existiert
-- Wartet mit `aws lambda wait`, bis Code-Update oder Funktion bereit sind
-- Entfernt ggf. eine bestehende `s3-trigger-permission`, setzt die `lambda:InvokeFunction`-Berechtigung neu und aktiviert die Benachrichtigung (`s3:ObjectCreated:*`) ausschliesslich auf dem In-Bucket
-- Gibt am Ende Region, Buckets, Lambda-Namen und IAM-Rolle übersichtlich aus
+- Wenn ein Bild in den In-Bucket hochgeladen wird, wird der `handler` aufgerufen
+- Wenn `OUT_BUCKET` fehlt, wird ein Fehler ausgeworfen
+- Durchläuft alle S3-Records in `event.Records` (ungültige Einträge ohne Bucket oder Key werden übersprungen)
+- S3 liefert Daten im Event URL-kodiert (inkl. `+` für Leerzeichen); das Skript ersetzt `+` durch Leerzeichen und stellt mit `decodeURIComponent()` den Dateinamen wieder her
 
+### Bildanalyse
+
+- Skript schickt Amazon Rekognition den Hinweis, welches Bild aus dem In-Bucket analysiert werden soll
+- Rekognition analysiert das Bild auf bekannte Persönlichkeiten
+- Die erkannten Namen sowie `MatchConfidence` (auf 2 Nachkommastellen gerundet) werden formatiert in CloudWatch geloggt (oder ein Hinweis, falls niemand erkannt wurde)
+- Skript baut ein JSON-Objekt mit Metadaten, den erkannten Personen (inkl. `MatchConfidence`) sowie der vollständigen Antwort (`fullRekognitionResponse`) und speichert es als `*-celebrities.json` im `OUT_BUCKET`

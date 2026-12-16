@@ -1,6 +1,5 @@
 # Projekt M346 – Face-Recognition-Service
 
-![Screenshot zum Projekt](<Screenshot 2026-12-09 110306.png>)
 
 ## Ausgangslage
 
@@ -72,8 +71,5 @@ Die erkannten Namen und die Erkennungssicherheit (MatchConfidence) erscheinen au
 | [Test-Skript](docs/Testskript_Documentation.md) | Testen und erwartete Ausgaben |
 | [Arbeitsteilung](docs/Arbeitsteilung_Documentation.md) | Wer was wann gemacht hat |
 | [KI-Nutzung](docs/KI_Documentation.md) | Eingesetzte KI-Tools |
+|[Quelle](docs/Quellen_Documentation.md)| Quellen |
 
-## Quellen
-
-- [Amazon Rekognition: Erkennen von Prominenten](https://docs.aws.amazon.com/rekognition/latest/dg/celebrities.html)
-- [AWS Lambda mit Amazon S3](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html)
